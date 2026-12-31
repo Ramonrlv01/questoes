@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Questões</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#3b2a16"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="icone-192.png">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#cfbb93;color:#241c12;font:16px/1.5 "Segoe UI",Roboto,Arial,sans-serif;padding:20px}
+form{background:#f4ead4;border:1px solid #a8916a;border-radius:14px;padding:26px;width:100%;max-width:380px}h1{font-size:22px;margin:0 0 16px}label{font-weight:700;display:block}
+input[type=password],input[type=text]{width:100%;font:inherit;padding:12px;margin:6px 0 12px;border:1px solid #a8916a;border-radius:10px;background:#fff}.l{font-weight:400;display:flex;gap:8px;align-items:center;margin-bottom:12px}
+button{width:100%;font:inherit;font-weight:700;padding:13px;border:0;border-radius:10px;background:#26527a;color:#fff}button:disabled{opacity:.6}#m{color:#a02d2a;margin:12px 0 0;min-height:1.5em}[hidden]{display:none!important}</style></head>
+<body><form id="f" hidden><h1>Questões</h1><label for="s">Senha</label><input id="s" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label class="l"><input type="checkbox" id="v"> Mostrar senha</label><button id="b">Entrar</button><p id="m" role="alert"></p></form>
+<script>(function(){
+var ID='5e2bf4afb86c76236dcd60284c119159',ARQ='dados-5e2bf4afb86c.bin',f=document.getElementById('f'),s=document.getElementById('s'),b=document.getElementById('b'),m=document.getElementById('m');
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__inst=e;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+function banco(modo,fn){return new Promise(function(ok,no){var a=indexedDB.open('questoes-acesso',1);a.onupgradeneeded=function(){a.result.createObjectStore('c');};a.onerror=function(){no(a.error);};
+ a.onsuccess=function(){var t=a.result.transaction('c',modo),r=fn(t.objectStore('c'));t.oncomplete=function(){a.result.close();ok(r.result);};t.onerror=function(){no(t.error);};};});}
+var dados=null;function pega(){return dados?Promise.resolve(dados):fetch(ARQ).then(function(r){if(!r.ok)throw Error('rede');return r.arrayBuffer();}).then(function(x){return dados=new Uint8Array(x);});}
+function abre(k){return pega().then(function(d){return crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));}).then(function(t){return new TextDecoder().decode(t);});}
+function mostra(h){document.open();document.write(h);document.close();}
+function pede(){f.hidden=false;s.focus();}
+document.getElementById('v').onchange=function(){s.type=this.checked?'text':'password';};
+f.onsubmit=function(e){e.preventDefault();b.disabled=true;b.textContent='Abrindo…';m.textContent='';var chave;
+ pega().then(function(d){return crypto.subtle.importKey('raw',new TextEncoder().encode(s.value.normalize('NFC').trim()),'PBKDF2',false,['deriveKey']).then(function(x){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},x,{name:'AES-GCM',length:256},false,['decrypt']);});})
+ .then(function(k){chave=k;return abre(k);}).then(function(h){return banco('readwrite',function(o){return o.put({id:ID,k:chave},'k');}).catch(function(){}).then(function(){mostra(h);});})
+ .catch(function(x){b.disabled=false;b.textContent='Entrar';m.textContent=x&&x.name==='OperationError'?'Senha incorreta.':'Não foi possível abrir. Verifique a internet e tente de novo.';});};
+banco('readonly',function(o){return o.get('k');}).then(function(r){if(!r||r.id!==ID)return pede();return abre(r.k).then(mostra);}).catch(pede);
+})();</script></body></html>
